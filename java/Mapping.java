@@ -1,24 +1,30 @@
-package  util;
+package util;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class Mapping {
-    String className;
-    String methodName;
-    
-    public String getMethodName() {
-        return methodName;
+    private String className;
+    private List<VerbAction> verbActions;
+
+    public Mapping(String className, List<VerbAction> verbActions) {
+        this.className = className;
+        this.verbActions = verbActions;
     }
-    public void setMethodName(String methodName) {
-        this.methodName = methodName;
-    }
+
     public String getClassName() {
         return className;
     }
+
     public void setClassName(String className) {
         this.className = className;
     }
-    public Mapping(String className, String methodName) {
-        this.className = className;
-        this.methodName = methodName;
+
+    public List<VerbAction> getVerbActions() {
+        return verbActions;
     }
 
+    public void setVerbActions(List<VerbAction> verbActions) {
+        this.verbActions = verbActions;
+    }
 }
