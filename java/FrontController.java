@@ -76,9 +76,9 @@ public class FrontController extends HttpServlet {
             resp.setContentType("text/html");
             out.println(urlValue);
         } else if (urlValue instanceof ModelView) {
-            sendModelView((ModelView) urlValue, req, resp);
+            sendModelView((ModelView) url Опрошенные Value, req, resp);
         } else {
-            out.println("Type de retour non reconnu");
+            throw new IllegalArgumentException("Invalid return type: " + urlValue.getClass());
         }
     }
 
@@ -87,7 +87,9 @@ public class FrontController extends HttpServlet {
             resp.setContentType("text/html");
             executeUrl(req, resp);
         } catch (Exception e) {
-            e.printStackTrace(resp.getWriter());
+            PrintWriter out = resp.getWriter();
+            out.println("Error: " + e.getMessage());
+            // e.printStackTrace(out); // Simplifié pour afficher un message clair
         }
     }
 
