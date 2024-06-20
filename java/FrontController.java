@@ -5,6 +5,7 @@ import jakarta.servlet.http.*;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.lang.reflect.Method;
+import java.lang.reflect.Parameter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +30,43 @@ public class FrontController extends HttpServlet {
         dispatch.forward(req, rep);
     }
 
+    public Object[] getAllParams(Method method, HttpServletRequest req) throws Exception {
+        Parameter[] parametres = method.getParameters();
+        Object[] params = new Object[parametres.length];
+
+        for (int i = 0; i < parametres.length; i++) {
+            String nameParam = parametres[i].isAnnotationPresent(util.Annotation.AnnotationParameter.class)
+                ? parametres[i].getAnnotation(util.Annotation.AnnotationParameter.class).value()
+                : parametres[i].getName();
+
+            Class<?> typeParametre = parametres[i].getType();
+            String paramValue = req.getParameter(nameParam);
+
+            if (paramValue == null || typeParametre == null || paramValue.trim().isEmpty()) {
+                params[i] = null;
+                continue;
+            }
+
+            if (typeParametre == String.class) {
+                params[i] = paramValue;
+            } else if (typeParametre == int.class || typeParametre == Integer.class) {
+                params[i] = Integer.parseInt(paramValue);
+            } else if (typeParametre == double.class || typeParametre == Double.class) {
+                params[i] = Double.parseDouble(paramValue);
+            } else if (typeParametre == float.class || typeParametre == Float.class) {
+                params[i] = Float.parseFloat(paramValue);
+            } else if (typeParametre == long.class || typeParametre == Long.class) {
+                params[i] = Long.parseLong(paramValue);
+            } else if (typeParametre == boolean.class || typeParametre == Boolean.class) {
+                params[i] = Boolean.parseBoolean(paramValue);
+            } else {
+                params[i] = null;
+            }
+        }
+
+        return params;
+    }
+
     public Object getValue(Mapping mapping, String methodeName, String className, HttpServletRequest req) throws Exception {
         Class<?> clas = Class.forName(className);
         Object obj = clas.newInstance();
@@ -37,7 +75,8 @@ public class FrontController extends HttpServlet {
         for (Method method2 : methods) {
             if (method2.getName().equalsIgnoreCase(methodeName)) {
                 method2.setAccessible(true);
-                return method2.invoke(obj);
+                Object[] params = getAllParams(method2, req);
+                return method2.invoke(obj, params);
             }
         }
         return null;
@@ -78,7 +117,7 @@ public class FrontController extends HttpServlet {
         } else if (urlValue instanceof ModelView) {
             sendModelView((ModelView) urlValue, req, resp);
         } else {
-            out.println("Type de retour non reconnu");
+            throw new IllegalArgumentException("Invalid return type: " + urlValue.getClass());
         }
     }
 
@@ -87,7 +126,8 @@ public class FrontController extends HttpServlet {
             resp.setContentType("text/html");
             executeUrl(req, resp);
         } catch (Exception e) {
-            e.printStackTrace(resp.getWriter());
+            PrintWriter out = resp.getWriter();
+            out.println("Error: " + e.getMessage());
         }
     }
 

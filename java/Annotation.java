@@ -14,4 +14,9 @@ public interface Annotation {
     public @interface URL {
         String value();
     }
+
+    @Retention(RetentionPolicy.RUNTIME)
+    public @interface AnnotationParameter {
+        String value();
+    }
 }
