@@ -4,6 +4,7 @@ import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Parameter;
 import java.util.HashMap;
@@ -30,6 +31,49 @@ public class FrontController extends HttpServlet {
         dispatch.forward(req, rep);
     }
 
+    protected Object typage(String paramValue, String paramName, Class<?> paramType) throws Exception {
+        if (paramValue == null || paramType == null || paramValue.trim().isEmpty()) {
+            return null;
+        }
+
+        if (paramType == String.class) {
+            return paramValue;
+        } else if (paramType == int.class || paramType == Integer.class) {
+            return Integer.parseInt(paramValue);
+        } else if (paramType == double.class || paramType == Double.class) {
+            return Double.parseDouble(paramValue);
+        } else if (paramType == float.class || paramType == Float.class) {
+            return Float.parseFloat(paramValue);
+        } else if (paramType == long.class || paramType == Long.class) {
+            return Long.parseLong(paramValue);
+        } else if (paramType == boolean.class || paramType == Boolean.class) {
+            return Boolean.parseBoolean(paramValue);
+        }
+        return null;
+    }
+
+    private boolean isComplexObject(Class<?> type) {
+        return !type.isPrimitive() && !type.equals(String.class);
+    }
+
+    private Object createAndFillComplexObject(Class<?> type, String nameParam, HttpServletRequest req) throws Exception {
+        Object paramObject = type.getDeclaredConstructor().newInstance();
+        Field[] fields = type.getDeclaredFields();
+
+        for (Field field : fields) {
+            String fieldName = field.getName();
+            String fieldValue = req.getParameter(nameParam + "." + fieldName);
+
+            if (fieldValue != null && !fieldValue.trim().isEmpty()) {
+                field.setAccessible(true);
+                Object typedValue = typage(fieldValue, fieldName, field.getType());
+                field.set(paramObject, typedValue);
+            }
+        }
+
+        return paramObject;
+    }
+
     public Object[] getAllParams(Method method, HttpServletRequest req) throws Exception {
         Parameter[] parametres = method.getParameters();
         Object[] params = new Object[parametres.length];
@@ -40,28 +84,14 @@ public class FrontController extends HttpServlet {
                 : parametres[i].getName();
 
             Class<?> typeParametre = parametres[i].getType();
-            String paramValue = req.getParameter(nameParam);
 
-            if (paramValue == null || typeParametre == null || paramValue.trim().isEmpty()) {
-                params[i] = null;
+            if (isComplexObject(typeParametre)) {
+                params[i] = createAndFillComplexObject(typeParametre, nameParam, req);
                 continue;
             }
 
-            if (typeParametre == String.class) {
-                params[i] = paramValue;
-            } else if (typeParametre == int.class || typeParametre == Integer.class) {
-                params[i] = Integer.parseInt(paramValue);
-            } else if (typeParametre == double.class || typeParametre == Double.class) {
-                params[i] = Double.parseDouble(paramValue);
-            } else if (typeParametre == float.class || typeParametre == Float.class) {
-                params[i] = Float.parseFloat(paramValue);
-            } else if (typeParametre == long.class || typeParametre == Long.class) {
-                params[i] = Long.parseLong(paramValue);
-            } else if (typeParametre == boolean.class || typeParametre == Boolean.class) {
-                params[i] = Boolean.parseBoolean(paramValue);
-            } else {
-                params[i] = null;
-            }
+            String paramValue = req.getParameter(nameParam);
+            params[i] = typage(paramValue, nameParam, typeParametre);
         }
 
         return params;
