@@ -53,7 +53,7 @@ public class FrontController extends HttpServlet {
     }
 
     private boolean isComplexObject(Class<?> type) {
-        return !type.isPrimitive() && !type.equals(String.class);
+        return !type.isPrimitive() && !type.equals(String.class) && !type.equals(MySession.class);
     }
 
     private Object createAndFillComplexObject(Class<?> type, String nameParam, HttpServletRequest req) throws Exception {
@@ -84,6 +84,11 @@ public class FrontController extends HttpServlet {
                 : parametres[i].getName();
 
             Class<?> typeParametre = parametres[i].getType();
+
+            if (typeParametre.equals(MySession.class)) {
+                params[i] = new MySession(req.getSession());
+                continue;
+            }
 
             if (isComplexObject(typeParametre)) {
                 params[i] = createAndFillComplexObject(typeParametre, nameParam, req);
