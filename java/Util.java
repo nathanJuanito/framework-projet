@@ -20,7 +20,14 @@ public class Util {
                     String url = method.getAnnotation(util.Annotation.URL.class).value();
                     VerbAction verbAction = new VerbAction();
                     verbAction.setMethodName(method.getName());
-                    verbAction.setHttpMethod(method.isAnnotationPresent(util.Verb.POST.class) ? "POST" : "GET");
+
+                    if (method.isAnnotationPresent(util.Verb.POST.class)) {
+                        verbAction.setHttpMethod("POST");
+                    } else if (method.isAnnotationPresent(util.Verb.GET.class)) {
+                        verbAction.setHttpMethod("GET");
+                    } else {
+                        verbAction.setHttpMethod("GET"); // Par défaut, GET si aucune annotation
+                    }
 
                     if (!result.containsKey(url)) {
                         Mapping mapping = new Mapping(class1.getName(), new ArrayList<>());
