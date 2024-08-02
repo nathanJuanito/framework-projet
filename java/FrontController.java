@@ -10,6 +10,7 @@ import java.lang.reflect.Parameter;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import org.json.JSONObject;
 
 public class FrontController extends HttpServlet {
     private List<Class<?>> listeController;
@@ -117,6 +118,17 @@ public class FrontController extends HttpServlet {
         return null;
     }
 
+    public String toJson(Object urlValue) {
+        if (urlValue == null) {
+            return "{}";
+        }
+        try {
+            return new JSONObject(urlValue).toString();
+        } catch (Exception e) {
+            return "{\"error\": \"" + e.getMessage() + "\"}";
+        }
+    }
+
     public void executeUrl(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException, Exception {
         PrintWriter out = resp.getWriter();
         String requestURI = req.getRequestURI();
@@ -144,9 +156,20 @@ public class FrontController extends HttpServlet {
             throw new Exception("HTTP 405 Method Not Allowed");
         }
 
+        Method targetMethod = null;
+        for (Method method : clas.getMethods()) {
+            if (method.getName().equalsIgnoreCase(methodeName)) {
+                targetMethod = method;
+                break;
+            }
+        }
+
         Object urlValue = getValue(mapping, methodeName, mapping.getClassName(), req);
 
-        if (urlValue instanceof String) {
+        if (targetMethod != null && targetMethod.isAnnotationPresent(Annotation.RestAPI.class)) {
+            resp.setContentType("application/json");
+            out.println(toJson(urlValue));
+        } else if (urlValue instanceof String) {
             resp.setContentType("text/html");
             out.println(urlValue);
         } else if (urlValue instanceof ModelView) {
