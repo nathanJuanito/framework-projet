@@ -97,7 +97,7 @@ public class FrontController extends HttpServlet {
             }
 
             String paramValue = req.getParameter(nameParam);
-            params[i] = typage(paramValue, nameParam, typeParametre);
+            params[i] = typage(paramValue, paramName, typeParametre);
         }
 
         return params;
@@ -137,7 +137,10 @@ public class FrontController extends HttpServlet {
         Mapping mapping = urlMapping.get(requestURI);
 
         if (mapping == null) {
-            out.println("404 Not Found: The requested URL was not found on this server.");
+            resp.setStatus(HttpServletResponse.SC_NOT_FOUND);
+            resp.setContentType("text/html");
+            out.println("<h1>404 Not Found</h1>");
+            out.println("<p>The requested URL " + requestURI + " was not found on this server.</p>");
             return;
         }
 
@@ -153,7 +156,10 @@ public class FrontController extends HttpServlet {
         }
 
         if (!verbFound) {
-            throw new Exception("HTTP 405 Method Not Allowed");
+            resp.setStatus(HttpServletResponse.SC_METHOD_NOT_ALLOWED);
+            out.println("<h1>405 Method Not Allowed</h1>");
+            out.println("<p>The method " + httpMethod + " is not allowed for the requested URL.</p>");
+            return;
         }
 
         Method targetMethod = null;
@@ -185,7 +191,9 @@ public class FrontController extends HttpServlet {
             executeUrl(req, resp);
         } catch (Exception e) {
             PrintWriter out = resp.getWriter();
-            out.println("Error: " + e.getMessage());
+            resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
+            out.println("<h1>500 Internal Server Error</h1>");
+            out.println("<p>An error occurred: " + e.getMessage() + "</p>");
         }
     }
 
