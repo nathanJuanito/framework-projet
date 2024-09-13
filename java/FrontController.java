@@ -54,7 +54,7 @@ public class FrontController extends HttpServlet {
     }
 
     private boolean isComplexObject(Class<?> type) {
-        return !type.isPrimitive() && !type.equals(String.class) && !type.equals(MySession.class);
+        return !type.isPrimitive() && !type.equals(String.class) && !type.equals(MySession.class) && !type.equals(FileUpload.class);
     }
 
     private Object createAndFillComplexObject(Class<?> type, String nameParam, HttpServletRequest req) throws Exception {
@@ -91,13 +91,23 @@ public class FrontController extends HttpServlet {
                 continue;
             }
 
+            if (typeParametre.equals(FileUpload.class)) {
+                Part part = req.getPart(nameParam);
+                if (part != null) {
+                    params[i] = new FileUpload(part);
+                } else {
+                    params[i] = null;
+                }
+                continue;
+            }
+
             if (isComplexObject(typeParametre)) {
                 params[i] = createAndFillComplexObject(typeParametre, nameParam, req);
                 continue;
             }
 
             String paramValue = req.getParameter(nameParam);
-            params[i] = typage(paramValue, paramName, typeParametre);
+            params[i] = typage(paramValue, nameParam, typeParametre);
         }
 
         return params;
