@@ -24,12 +24,12 @@ public class FrontController extends HttpServlet {
         urlMapping = Util.getUrlMapping(listeController);
     }
 
-    public void sendModelView(ModelView model, HttpServletRequest req, HttpServletResponse rep) throws ServletException, IOException {
+    public void sendModelView(ModelView model, HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         for (Map.Entry<String, Object> entry : model.getData().entrySet()) {
             req.setAttribute(entry.getKey(), entry.getValue());
         }
         RequestDispatcher dispatch = req.getRequestDispatcher(model.getUrl());
-        dispatch.forward(req, rep);
+        dispatch.forward(req, resp);
     }
 
     protected Object typage(String paramValue, String paramName, Class<?> paramType) throws Exception {
@@ -66,6 +66,7 @@ public class FrontController extends HttpServlet {
             String fieldValue = req.getParameter(nameParam + "." + fieldName);
 
             if (fieldValue != null && !fieldValue.trim().isEmpty()) {
+                Validation.check(fieldValue, nameParam + "." + fieldName, field.getType());
                 field.setAccessible(true);
                 Object typedValue = typage(fieldValue, fieldName, field.getType());
                 field.set(paramObject, typedValue);
@@ -94,7 +95,9 @@ public class FrontController extends HttpServlet {
             if (typeParametre.equals(FileUpload.class)) {
                 Part part = req.getPart(nameParam);
                 if (part != null) {
-                    params[i] = new FileUpload(part);
+                    FileUpload fileUpload = new FileUpload(part);
+                    Validation.check(fileUpload, nameParam, FileUpload.class);
+                    params[i] = fileUpload;
                 } else {
                     params[i] = null;
                 }
@@ -107,6 +110,9 @@ public class FrontController extends HttpServlet {
             }
 
             String paramValue = req.getParameter(nameParam);
+            if (paramValue != null && !paramValue.trim().isEmpty()) {
+                Validation.check(paramValue, nameParam, typeParametre);
+            }
             params[i] = typage(paramValue, nameParam, typeParametre);
         }
 
@@ -199,6 +205,11 @@ public class FrontController extends HttpServlet {
         try {
             resp.setContentType("text/html");
             executeUrl(req, resp);
+        } catch (ValidationException e) {
+            resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
+            PrintWriter out = resp.getWriter();
+            out.println("<h1>400 Bad Request</h1>");
+            out.println("<p>Validation error: " + e.getMessage() + "</p>");
         } catch (Exception e) {
             PrintWriter out = resp.getWriter();
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
