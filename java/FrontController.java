@@ -28,6 +28,7 @@ public class FrontController extends HttpServlet {
         for (Map.Entry<String, Object> entry : model.getData().entrySet()) {
             req.setAttribute(entry.getKey(), entry.getValue());
         }
+        req.setAttribute("errors", model.getErrors());
         RequestDispatcher dispatch = req.getRequestDispatcher(model.getUrl());
         dispatch.forward(req, resp);
     }
@@ -207,9 +208,9 @@ public class FrontController extends HttpServlet {
             executeUrl(req, resp);
         } catch (ValidationException e) {
             resp.setStatus(HttpServletResponse.SC_BAD_REQUEST);
-            PrintWriter out = resp.getWriter();
-            out.println("<h1>400 Bad Request</h1>");
-            out.println("<p>Validation error: " + e.getMessage() + "</p>");
+            ModelView modelView = new ModelView(req.getRequestURI());
+            modelView.addError(e.getMessage());
+            sendModelView(modelView, req, resp);
         } catch (Exception e) {
             PrintWriter out = resp.getWriter();
             resp.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);

@@ -1,10 +1,20 @@
 package util;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 public class ModelView {
     private String url;
-    private HashMap<String, Object> data = new HashMap<>();
+    private Map<String, Object> data;
+    private List<String> errors;
+
+    public ModelView(String url) {
+        this.url = url;
+        this.data = new HashMap<>();
+        this.errors = new ArrayList<>();
+    }
 
     public String getUrl() {
         return url;
@@ -14,19 +24,27 @@ public class ModelView {
         this.url = url;
     }
 
-    public HashMap<String, Object> getData() {
+    public Map<String, Object> getData() {
         return data;
     }
 
-    public void setData(HashMap<String, Object> data) {
+    public void setData(Map<String, Object> data) {
         this.data = data;
     }
 
-    public ModelView(String url) {
-        this.url = url;
+    public void addData(String key, Object value) {
+        this.data.put(key, value);
     }
 
-    public void add(String variableName, Object value) {
-        this.data.put(variableName, value);
+    public void addError(String errorMessage) {
+        this.errors.add(errorMessage);
+    }
+
+    public List<String> getErrors() {
+        return errors;
+    }
+
+    public void setErrors(List<String> errors) {
+        this.errors = errors;
     }
 }
